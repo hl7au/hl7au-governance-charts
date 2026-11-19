@@ -19,8 +19,8 @@ Members of the HL7 Australia Board, as published on hl7.au for 2025/26.
 - Andy Bond — General Director
 - Reuben Daniels — General Director
 - Leigh Donoghue — General Director
-- J. Richard Dixon Hughes — General Director
-- Peter Sprivulis — General Director
+- Neeraj Maharaj — General Director
+- Michael Strachan — General Director
 
 ## AU-TSC
 
@@ -34,8 +34,8 @@ Members of the Technical Steering Committee. `Name — Role`; the role is option
 - Andy Bond — HL7 WG Liaison Officer
 - Grahame Grieve — AFCC Chair
 - Stephen Chu — FHIR WG Rep
-- Michael Wilson — AU Core WG Rep
-- Jim Steel — Terminology WG Rep
+- Tim Panoho — AU Core WG Rep
+- Reuben Daniels — Terminology WG Rep
 - Angus Millar — eRequesting WG Rep
 
 ## Work Groups

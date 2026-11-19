@@ -75,7 +75,7 @@ groups.
 - Landon Reilly
 - Shovan Roy
 - Steve Swinsburg
-- Michael Wilson
+- Jaymee Murdoch
 
 #### Projects
 

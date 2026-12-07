@@ -49,7 +49,7 @@ Members of the Technical Steering Committee. `Name — Role`; the role is option
 - Andy Bond — HL7 WG Liaison Officer
 - Grahame Grieve — AFCC Chair
 - Stephen Chu — FHIR WG Rep
-- Tim Panoho — AU Core WG Rep
+- TBC — AU Core WG Rep
 - Reuben Daniels — Terminology WG Rep
 - Angus Millar — eRequesting WG Rep
 
@@ -119,8 +119,8 @@ groups.
 
 #### Co-chairs
 
-- Aimee Solomon
-- Jim Steel
+- Aimee Solomon (until Dec 2027)
+- Jim Steel (until Dec 2027)
 - Reuben Daniels (until Dec 2028)
 - James Grant (begins Jan 2027, until Dec 2028)
 

@@ -65,12 +65,13 @@ groups.
 
 #### Co-chairs
 
-- Brett Esler
-- Stephen Chu
-- Danielle Tavares-Rixon
-- Jane Gilbert
-- Marika Carr
-- Joshua Hare
+- Brett Esler (until Dec 2027)
+- Stephen Chu (until Dec 2027)
+- Danielle Tavares-Rixon (until Dec 2027)
+- Jane Gilbert (until Dec 2028)
+- Marika Carr (until Dec 2028)
+- Joshua Hare (until Dec 2026)
+- Stuart Hanson (begins Jan 2027, until Dec 2028)
 
 #### Projects
 
@@ -84,13 +85,13 @@ groups.
 
 #### Co-chairs
 
-- Andrew Aubry
-- Ricardo Inacio
-- Timothy Panoho
-- Landon Reilly
-- Shovan Roy
-- Steve Swinsburg
-- Jaymee Murdoch
+- Andrew Aubry (until Dec 2027)
+- Ricardo Inacio (until Dec 2027)
+- Timothy Panoho (until Dec 2026)
+- Landon Reilly (until Dec 2027)
+- Shovan Roy (until Dec 2028)
+- Steve Swinsburg (until Dec 2028)
+- Jaymee Murdoch (until Dec 2028)
 
 #### Projects
 
@@ -102,12 +103,13 @@ groups.
 
 #### Co-chairs
 
-- Andy Bond
-- Angus Millar
-- Jai Dacey
-- Megan Doherty
-- Michael Osborne
-- David Willock
+- Andy Bond (until Dec 2027)
+- Angus Millar (until Dec 2027)
+- Jai Dacey (until Dec 2028)
+- Megan Doherty (until Dec 2026)
+- Michael Osborne (until Dec 2027)
+- David Willock (until Dec 2028)
+- David McKillop (begins Jan 2027, until Dec 2028)
 
 #### Projects
 
@@ -119,7 +121,8 @@ groups.
 
 - Aimee Solomon
 - Jim Steel
-- Reuben Daniels
+- Reuben Daniels (until Dec 2028)
+- James Grant (begins Jan 2027, until Dec 2028)
 
 #### Projects
 

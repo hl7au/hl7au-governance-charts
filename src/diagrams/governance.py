@@ -7,7 +7,7 @@ populated. It answers "who governs what", where the co-chairs view answers
 from __future__ import annotations
 
 from ..options import Options
-from ..parse import Model
+from ..parse import Model, at
 from ..theme import Theme
 from .base import Canvas, fit_size
 
@@ -26,6 +26,7 @@ def render(model: Model, theme: Theme | None = None,
     o = options or Options()
     t = (theme or Theme()).variant(dark=o.dark, transparent=o.transparent)
     c = Canvas(t)
+    model = at(model, o.asof)
     columns = len(model.work_groups)
     members = model.board_members
 
@@ -57,8 +58,10 @@ def render(model: Model, theme: Theme | None = None,
         c.add(f'<circle cx="{x+5:.1f}" cy="{y-8:.1f}" r="4.5" fill="{t.accent(0)}"/>')
         size = fit_size(member.name, inner_w - 46, t.fs_body, min_size=16)
         c.text(x + 22, y, member.name, size=size, fill=t.ink)
-        if member.role:
-            c.text(x + 22, y + 23, member.role, size=t.fs_role, fill=t.muted)
+        sub = member.subtitle(o.when)
+        if sub:
+            c.text(x + 22, y + 23, sub, fill=t.muted,
+                   size=fit_size(sub, inner_w - 30, t.fs_role, min_size=12))
 
     # ---- AU-TSC: the band only, no membership ----------------------------
     tsc_y = board_y + board_h + GAP

@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from ..options import Options
-from ..parse import Model
+from ..parse import Model, at
 from ..theme import Theme
 from .base import Canvas, centred_block, fit_size
 
@@ -17,6 +17,7 @@ def render(model: Model, theme: Theme | None = None,
     o = options or Options()
     t = (theme or Theme()).variant(dark=o.dark, transparent=o.transparent)
     c = Canvas(t)
+    model = at(model, o.asof)
     columns = len(model.work_groups)
 
     c.title_block(o.title or
@@ -38,8 +39,10 @@ def render(model: Model, theme: Theme | None = None,
         y = tsc_y + TSC_HEADER + 48 + (i // TSC_COLUMNS) * TSC_ROW
         c.add(f'<circle cx="{x+5:.1f}" cy="{y-8:.1f}" r="4.5" fill="{t.tsc_bullet}"/>')
         c.text(x + 22, y, member.name, size=t.fs_body, fill="#ffffff")
-        if member.role:
-            c.text(x + 22, y + 22, member.role, size=t.fs_role, fill=t.tsc_ink_muted)
+        sub = member.subtitle(o.when)
+        if sub:
+            c.text(x + 22, y + 22, sub, fill=t.tsc_ink_muted,
+                   size=fit_size(sub, inner_w - 30, t.fs_role, min_size=12))
 
     # ---- work group cards -------------------------------------------
     card_y = tsc_y + tsc_h + 70
@@ -48,15 +51,23 @@ def render(model: Model, theme: Theme | None = None,
 
     area_top = card_y + CARD_HEADER + 20
     area_h = card_h - CARD_HEADER - 46
-    pitch = area_h / max(len(wg.cochairs) for wg in model.work_groups)
+    # max(1, ...) — a work group can be left empty once terms are applied.
+    pitch = area_h / max([1] + [len(wg.cochairs) for wg in model.work_groups])
 
     for i, wg in enumerate(model.work_groups):
         x, w = c.card(i, columns, card_y, card_h, wg.name, header_height=CARD_HEADER)
         top = centred_block(area_top, area_h, len(wg.cochairs), pitch)
-        for j, name in enumerate(wg.cochairs):
-            size = fit_size(name, w - 36, t.fs_body, min_size=15)
-            c.text(x + w / 2, top + pitch * (j + 0.5) + 8, name,
-                   size=size, fill=t.ink, anchor="middle")
+        for j, cochair in enumerate(wg.cochairs):
+            y = top + pitch * (j + 0.5) + 8
+            note = cochair.note(o.when)
+            if note:
+                y -= 9           # lift the name so the pair stays centred
+            size = fit_size(cochair.name, w - 36, t.fs_body, min_size=15)
+            c.text(x + w / 2, y, cochair.name, size=size, fill=t.ink,
+                   anchor="middle")
+            if note:
+                c.text(x + w / 2, y + 21, note, fill=t.muted, anchor="middle",
+                       size=fit_size(note, w - 36, t.fs_role, min_size=12))
 
     c.footer_date(o.date or model.date)
     return c.render(display_width=o.width)

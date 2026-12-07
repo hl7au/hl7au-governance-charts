@@ -12,11 +12,12 @@ anything else in that bucket.
 from __future__ import annotations
 
 import argparse
+from dataclasses import replace
 from pathlib import Path
 
 from src.diagrams import DIAGRAMS
 from src.events import parse_file as parse_events
-from src.options import Options
+from src.options import Options, parse_date
 from src.pages import PAGES
 from src.parse import parse_file
 from src.service import index_html
@@ -48,7 +49,11 @@ def main() -> None:
     ap.add_argument("--site", type=Path,
                     help="also write a publishable tree (charts/ + index.html) here")
     ap.add_argument("--only", choices=sorted(DIAGRAMS), action="append")
+    ap.add_argument("--asof", metavar="YYYY-MM-DD",
+                    help="the day the charts speak for; terms in governance.md "
+                         "resolve against it (default: today)")
     args = ap.parse_args()
+    base = Options(asof=parse_date(args.asof))
 
     model = parse_file(args.source)
     if not model.work_groups:
@@ -59,7 +64,7 @@ def main() -> None:
 
     for key in names:
         filename, render = DIAGRAMS[key]
-        print(f"{key:10s} -> {write(args.out / filename, render(model, theme))}")
+        print(f"{key:10s} -> {write(args.out / filename, render(model, theme, base))}")
 
     if args.events.exists():
         events = parse_events(args.events)
@@ -71,7 +76,7 @@ def main() -> None:
             _, render = DIAGRAMS[key]
             for suffix, options in SITE_VARIANTS.items():
                 write(args.site / "charts" / f"{key}{suffix}.svg",
-                      render(model, theme, options))
+                      render(model, theme, replace(options, asof=base.asof)))
         if args.events.exists():
             for key, (filename, render) in PAGES.items():
                 write(args.site / "charts" / filename, render(events, theme))

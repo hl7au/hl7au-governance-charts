@@ -2,6 +2,19 @@
 
 Update this to update diagrams on web site
 
+**Terms.** Any member line — Board, AU-TSC or a work group's co-chairs — may end with a
+term in brackets:
+
+- `(until Dec 2027)` — stays in the charts to the end of that month, then drops out
+- `(begins Jan 2027)` — appears straight away, marked as incoming
+- `(begins Jan 2027, until Dec 2029)` — shows the start date until the term begins,
+  then switches by itself to the end date
+
+Months may be short or long; a bare year means December of that year. Brackets that name
+no term, like `(acting)` or `(Incoming Chair Elect)`, stay part of the text as written.
+The charts are rebuilt daily, so a term that runs out in December is gone on 1 January
+with no edit here.
+
 ## Meta
 
 - date: September 2026

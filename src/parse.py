@@ -6,8 +6,10 @@ instructions without confusing the parser.
 """
 from __future__ import annotations
 
+import calendar
 import re
 from dataclasses import dataclass, field
+from datetime import date
 from pathlib import Path
 from typing import Sequence
 
@@ -16,11 +18,95 @@ ROLE_SPLIT = re.compile(r"\s+(?:—|–|--|-)\s+")
 BULLET = re.compile(r"^\s*[-*]\s+(.*\S)\s*$")
 HEADING = re.compile(r"^(#{1,6})\s+(.*\S)\s*$")
 
+# A member line may end with a term in brackets: "(until Dec 2027)",
+# "(begins Jan 2027)" or both, "(begins Jan 2027, until Dec 2029)". Anything in
+# brackets that names no term — "(acting)" — is left alone as part of the text.
+TRAILING_BRACKET = re.compile(r"\s*\(([^()]*)\)\s*$")
+TERM_CLAUSE = re.compile(
+    r"\b(?P<kind>begins?|beginning|starts?|starting|from|joins?|joining"
+    r"|until|till|through|ends?|ending|to)\b"
+    r"\s+(?:(?P<month>[A-Za-z]{3,9})\s+)?(?P<year>(?:19|20)\d{2})", re.I)
+
+MONTH_ABBR = ("Jan", "Feb", "Mar", "Apr", "May", "Jun",
+              "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+MONTH_FULL = ("January", "February", "March", "April", "May", "June", "July",
+              "August", "September", "October", "November", "December")
+MONTHS = {name.lower(): i
+          for names in (MONTH_ABBR, MONTH_FULL)
+          for i, name in enumerate(names, 1)}
+STARTING = {"begin", "begins", "beginning", "start", "starts", "starting",
+            "from", "join", "joins", "joining"}
+
+
+@dataclass(frozen=True)
+class Term:
+    """When someone's appointment runs. Months, not days — a term is announced
+    as "until Dec 2027", and ends with that month rather than on a given date."""
+    begins: date | None = None      # first day of the month named
+    ends: date | None = None        # last day of the month named
+
+    def started(self, when: date) -> bool:
+        return self.begins is None or when >= self.begins
+
+    def expired(self, when: date) -> bool:
+        return self.ends is not None and when > self.ends
+
+    def note(self, when: date) -> str | None:
+        """What to print under the name. Incoming members advertise the start;
+        once the term is running the end date is the useful fact, so the start
+        note is replaced by it the day the term begins."""
+        if not self.started(when) and self.begins is not None:
+            return f"begins {MONTH_ABBR[self.begins.month - 1]} {self.begins.year}"
+        if self.ends is not None:
+            return f"until {MONTH_ABBR[self.ends.month - 1]} {self.ends.year}"
+        return None
+
+
+def split_term(text: str) -> tuple[str, Term | None]:
+    """'Kate Ebrill — Chair (until Dec 2027)' -> ('Kate Ebrill — Chair', Term)."""
+    match = TRAILING_BRACKET.search(text)
+    if not match:
+        return text, None
+    begins = ends = None
+    for clause in TERM_CLAUSE.finditer(match.group(1)):
+        month = MONTHS.get((clause.group("month") or "").lower())
+        year = int(clause.group("year"))
+        if clause.group("kind").lower() in STARTING:
+            begins = date(year, month or 1, 1)
+        else:
+            month = month or 12
+            ends = date(year, month, calendar.monthrange(year, month)[1])
+    if begins is None and ends is None:
+        return text, None                       # "(acting)" and friends
+    return text[:match.start()].rstrip(), Term(begins, ends)
+
 
 @dataclass
 class Member:
     name: str
     role: str | None = None
+    term: Term | None = None
+
+    def active(self, when: date) -> bool:
+        """Members stay in the charts until their term ends, and appear as soon
+        as they are announced — an incoming member is shown before they start."""
+        return self.term is None or not self.term.expired(when)
+
+    def note(self, when: date) -> str | None:
+        return self.term.note(when) if self.term else None
+
+    def subtitle(self, when: date) -> str | None:
+        """The small line under the name: role, term, or 'role · term'."""
+        return " · ".join(p for p in (self.role, self.note(when)) if p) or None
+
+
+def member(text: str, *, split_role: bool = True) -> Member:
+    body, term = split_term(text)
+    if not split_role:
+        return Member(body, None, term)
+    parts = ROLE_SPLIT.split(body, maxsplit=1)
+    return Member(parts[0].strip(),
+                  parts[1].strip() if len(parts) > 1 else None, term)
 
 
 @dataclass
@@ -34,7 +120,7 @@ class Project:
 @dataclass
 class WorkGroup:
     name: str
-    cochairs: list[str] = field(default_factory=list)
+    cochairs: list[Member] = field(default_factory=list)
     projects: list[Project] = field(default_factory=list)
 
 
@@ -101,13 +187,13 @@ def parse(markdown: str) -> Model:
                 key, value = item.split(":", 1)
                 model.meta[key.strip().lower()] = value.strip()
         elif section in ("tsc", "board"):
-            parts = ROLE_SPLIT.split(item, maxsplit=1)
-            member = Member(parts[0].strip(),
-                            parts[1].strip() if len(parts) > 1 else None)
-            (model.tsc if section == "tsc" else model.board_members).append(member)
+            (model.tsc if section == "tsc"
+             else model.board_members).append(member(item))
         elif section == "workgroups" and current_wg is not None:
             if subsection == "cochairs":
-                current_wg.cochairs.append(item)
+                # No role split here: a co-chair line is a name, and a hyphen in
+                # it belongs to the name. A term in brackets still applies.
+                current_wg.cochairs.append(member(item, split_role=False))
             elif subsection == "projects":
                 parts = ROLE_SPLIT.split(item, maxsplit=1)
                 current_wg.projects.append(
@@ -129,6 +215,34 @@ def select(model: Model, slugs: Sequence[str]) -> Model:
         return model
     return Model(title=model.title, meta=model.meta, tsc=model.tsc,
                  board_members=model.board_members, work_groups=chosen)
+
+
+def at(model: Model, when: date | None = None) -> Model:
+    """Copy holding only the people serving on `when`.
+
+    Someone whose term ran out is dropped; someone whose term has not started is
+    kept, because an incoming appointment is news worth showing. Everything else
+    about the model is unchanged.
+    """
+    when = when or date.today()
+    if not _has_terms(model):
+        return model
+
+    def serving(members: Sequence[Member]) -> list[Member]:
+        return [m for m in members if m.active(when)]
+
+    return Model(
+        title=model.title, meta=model.meta,
+        board_members=serving(model.board_members),
+        tsc=serving(model.tsc),
+        work_groups=[WorkGroup(wg.name, serving(wg.cochairs), wg.projects)
+                     for wg in model.work_groups])
+
+
+def _has_terms(model: Model) -> bool:
+    return any(m.term for m in model.board_members) \
+        or any(m.term for m in model.tsc) \
+        or any(m.term for wg in model.work_groups for m in wg.cochairs)
 
 
 def parse_file(path: str | Path) -> Model:

@@ -24,6 +24,25 @@ HTML_TYPE = "text/html; charset=utf-8"
 # Browsers cache briefly; the CDN holds it longer and is invalidated on publish.
 CACHE_CONTROL = "public, max-age=300, s-maxage=86400"
 
+# Shown on the index page. A diagram or page missing from these falls back to its
+# key, so the gallery never silently drops a newly registered view.
+DIAGRAM_LABELS = {
+    "cochairs": ("Co-chairs",
+                 "Work groups and their co-chairs, under the AU-TSC and its roles"),
+    "governance": ("Governance",
+                   "Board members and roles, the AU-TSC, and the work groups &mdash; "
+                   "structure only, no membership"),
+    "projects": ("Projects",
+                 "Work groups and the projects each one owns, with accelerator subtitles"),
+}
+
+PAGE_LABELS = {
+    "ballots": ("Ballot announcements",
+                "the full standalone page: every ballot cycle, key dates and content"),
+    "ballots-embed": ("Ballot announcements (embed)",
+                      "the same content with scoped CSS, for framing in another site"),
+}
+
 
 @dataclass
 class Response:
@@ -97,8 +116,9 @@ class Renderer:
                 return Response(200, HTML_TYPE, index_html())
             if path.rstrip("/") == "/health":
                 return Response(200, "text/plain; charset=utf-8", "ok")
+            known = ", ".join(f"/{k}.svg" for k in sorted(DIAGRAMS))
             return Response(404, "text/plain; charset=utf-8",
-                            "Not found. Try /cochairs.svg or /projects.svg\n")
+                            f"Not found. Try {known} or /index.html\n")
 
         options = Options.from_query(params)
         body = self.svg(name, options)
@@ -125,39 +145,47 @@ def _page_name(path: str) -> str | None:
 
 
 def index_html(base: str = "", static: bool = False) -> str:
-    """Endpoint documentation with live previews.
+    """Endpoint documentation with live previews of every view.
+
+    The gallery enumerates `DIAGRAMS` and `PAGES`, so a new view appears here the
+    moment it is registered — there is no second list to keep in step.
 
     `static=True` builds the copy published to S3 alongside the charts: S3 cannot
     apply a query string, so it links the pre-built filenames instead.
     """
+    def svg_url(key: str) -> str:
+        return f"{key}.svg" if static else f"{base}/{key}.svg"
+
+    figures = [(*DIAGRAM_LABELS.get(key, (key.replace("-", " ").capitalize(),
+                                          "Generated from governance.md")),
+                svg_url(key)) for key in sorted(DIAGRAMS)]
+
     if static:
-        examples = [
-            ("Co-chairs", "cochairs.svg", "the default"),
-            ("Projects", "projects.svg", "the default"),
-            ("Dark", "cochairs-dark.svg", "for a dark page"),
-            ("Transparent", "projects-transparent.svg",
-             "no background, for a page with its own; also <code>-dark-transparent</code>"),
-        ]
         note = ("<p>Every diagram is pre-built in four variants: <code>name.svg</code>, "
                 "<code>-dark</code>, <code>-transparent</code> and "
                 "<code>-dark-transparent</code>. Anything else &mdash; a subset of "
                 "work groups, a custom width &mdash; needs the <code>/render/</code> "
                 "endpoint.</p>")
     else:
-        examples = [
-            ("Co-chairs", f"{base}/cochairs.svg", "the default"),
-            ("Projects", f"{base}/projects.svg", "the default"),
-            ("Dark", f"{base}/cochairs.svg?dark=1", "for a dark page"),
-            ("Selected groups", f"{base}/projects.svg?groups=fhir,aucore",
-             "filters and re-orders the columns"),
-        ]
         note = ""
+        first = "cochairs" if "cochairs" in DIAGRAMS else sorted(DIAGRAMS)[0]
+        figures += [
+            ("Dark", "the same diagram on a dark page", f"{base}/{first}.svg?dark=1"),
+            ("Selected groups", "filters and re-orders the columns",
+             f"{base}/{first}.svg?groups=fhir,aucore"),
+        ]
 
     rows = "\n".join(
-        f'<figure><figcaption><b>{label}</b> — {note_}<br>'
+        f'<figure><figcaption><b>{label}</b> &mdash; {blurb}<br>'
         f'<code>&lt;img src="{url}"&gt;</code></figcaption>'
         f'<img src="{url}" alt="{label}" loading="lazy"></figure>'
-        for label, url, note_ in examples)
+        for label, blurb, url in figures)
+
+    pages = "\n".join(
+        f'<li><a href="{filename}">{filename}</a> &mdash; '
+        f'{PAGE_LABELS.get(key, (key, ""))[1] or key}</li>'
+        for key, (filename, _) in sorted(PAGES.items())
+        if filename.endswith(".html"))
 
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
@@ -168,6 +196,7 @@ def index_html(base: str = "", static: bool = False) -> str:
  body {{ font: 16px/1.55 "Segoe UI", system-ui, sans-serif; margin: 0 auto; padding: 2rem 1.25rem;
         max-width: 68rem; }}
  h1 {{ font-size: 1.6rem; margin: 0 0 .25rem; }}
+ h2 {{ font-size: 1.15rem; margin: 2.5rem 0 .75rem; }}
  p.lede {{ margin: 0 0 2rem; opacity: .75; }}
  figure {{ margin: 0 0 2.5rem; }}
  figcaption {{ margin-bottom: .5rem; font-size: .9rem; }}
@@ -177,18 +206,20 @@ def index_html(base: str = "", static: bool = False) -> str:
  table {{ border-collapse: collapse; margin-bottom: 2.5rem; font-size: .92rem; }}
  th, td {{ text-align: left; padding: .35rem .9rem .35rem 0; vertical-align: top; }}
  th {{ font-weight: 600; }}
+ ul {{ margin: 0 0 2.5rem; padding-left: 1.2rem; }}
+ li {{ margin-bottom: .35rem; }}
 </style></head><body>
 <h1>HL7 AU governance charts</h1>
-<p class="lede">SVG endpoints for embedding in a page. Generated from
-<code>governance.md</code>. Ballot announcements are a page of their own:
-<a href="ballots.html">ballots.html</a>.</p>
+<p class="lede">Every view in one place. The diagrams are SVG endpoints built from
+<code>governance.md</code>; the pages are built from <code>events.md</code>.</p>
 {note}
+<h2>Parameters</h2>
 <table>
 <tr><th>Parameter</th><th>Values</th><th>Effect</th></tr>
 <tr><td><code>groups</code></td><td><code>fhir,aucore,auerequesting,terminology</code></td>
     <td>Which work groups appear, and in what order</td></tr>
 <tr><td><code>dark</code></td><td><code>1</code> / <code>0</code></td><td>Dark palette</td></tr>
-<tr><td><code>w</code></td><td><code>320</code>–<code>4000</code></td>
+<tr><td><code>w</code></td><td><code>320</code>&ndash;<code>4000</code></td>
     <td>Rendered width; the drawing scales, it does not reflow</td></tr>
 <tr><td><code>transparent</code></td><td><code>1</code> / <code>0</code></td>
     <td>Omit the background rectangle</td></tr>
@@ -196,7 +227,14 @@ def index_html(base: str = "", static: bool = False) -> str:
     <td>Replaces the date stamp in the bottom right</td></tr>
 <tr><td><code>title</code></td><td>any text</td>
     <td>Accessible name for the image (not drawn)</td></tr>
+<tr><td><code>asof</code></td><td><code>2027-01-01</code></td>
+    <td>The day the chart speaks for; committee terms resolve against it</td></tr>
 </table>
+<h2>Pages</h2>
+<ul>
+{pages}
+</ul>
+<h2>Diagrams</h2>
 {rows}
 </body></html>
 """

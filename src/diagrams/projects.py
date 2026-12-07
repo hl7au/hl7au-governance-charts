@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from ..options import Options
-from ..parse import Model
+from ..parse import Model, at
 from ..theme import Theme
 from .base import Canvas, wrap
 
@@ -45,6 +45,7 @@ def render(model: Model, theme: Theme | None = None,
     o = options or Options()
     t = (theme or Theme()).variant(dark=o.dark, transparent=o.transparent)
     c = Canvas(t)
+    model = at(model, o.asof)
     columns = len(model.work_groups)
 
     c.title_block(o.title or "HL7 Australia — Work Groups and Projects. Projects and "

@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field, replace
+from datetime import date, datetime
 from typing import Mapping, Sequence
 
 MAX_WIDTH = 4000
@@ -27,6 +28,13 @@ class Options:
     dark: bool = False
     width: int | None = None          # rendered width in px; viewBox is unchanged
     transparent: bool = False
+    # The day the chart speaks for. Terms in governance.md are resolved against
+    # it, so `?asof=2027-01-01` previews the committees as they will stand then.
+    asof: date | None = None
+
+    @property
+    def when(self) -> date:
+        return self.asof or date.today()
 
     @classmethod
     def from_query(cls, params: Mapping[str, Sequence[str] | str]) -> "Options":
@@ -44,6 +52,7 @@ class Options:
 
         groups = one("groups")
         width = one("w") or one("width")
+        asof = parse_date(one("asof") or one("on"))
         parsed_width = None
         if width:
             try:
@@ -59,6 +68,7 @@ class Options:
             width=parsed_width,
             transparent=flag("transparent", False)
             or (one("bg") or "").lower() == "transparent",
+            asof=asof,
         )
 
     def cache_key(self) -> str:
@@ -66,5 +76,18 @@ class Options:
         return "|".join([
             ",".join(self.groups), self.date or "", self.title or "",
             str(self.dark), str(self.width or ""),
-            str(self.transparent),
+            str(self.transparent), self.asof.isoformat() if self.asof else "",
         ])
+
+
+def parse_date(text: str | None) -> date | None:
+    """`2027-01-01` or `2027-01`. Anything else is ignored rather than fatal —
+    a bad query parameter should not turn an embedded image into an error."""
+    if not text:
+        return None
+    for fmt in ("%Y-%m-%d", "%Y-%m", "%d %b %Y", "%d %B %Y"):
+        try:
+            return datetime.strptime(text.strip(), fmt).date()
+        except ValueError:
+            continue
+    return None

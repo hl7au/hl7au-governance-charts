@@ -45,6 +45,21 @@ also why the Lambda needs no layer.
   it for a role, projects for a FHIR Accelerator. Both parse through `ROLE_SPLIT` and
   render as a smaller muted line under the name. Reuse it rather than inventing brackets
   or a second separator.
+- **A term in brackets is the one way a member line carries dates.** `(until Dec 2027)`,
+  `(begins Jan 2027)` or both. `split_term()` in `src/parse.py` strips it before the
+  role split, so it works with or without a role and on work group co-chairs, who have
+  no role. Months, not days: a term ends with the month named, because that is how
+  appointments are announced. Brackets with no recognised clause are left in the text,
+  so `(acting)` still reads as part of the name.
+- **Expiry removes, incoming does not.** `at(model, when)` drops anyone whose term has
+  ended and keeps anyone whose term has not started — an announced successor should be
+  visible before they take the seat. Every diagram calls it on the way in; the day it
+  resolves against is `Options.when`, which is `asof` or today. Because the note flips
+  from "begins" to "until" the moment the term starts, the same markdown is correct on
+  both sides of 1 January with no edit.
+- **Terms make a diagram time-dependent, so the publish has to be periodic.** A chart
+  built in December and never rebuilt still shows December's committee. The scheduled
+  rebuild in the workflow is load-bearing, not a convenience.
 - **Each diagram answers one question.** Co-chairs: who is on what. Projects: what each
   work group owns. Governance: who governs what — so it names the Board's members and
   deliberately leaves the levels below unpopulated rather than repeating the co-chairs

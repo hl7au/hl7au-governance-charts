@@ -37,6 +37,7 @@ combinations — a subset of work groups, a custom width — need `/render/*`.
 python build.py                    # SVGs into out/
 python build.py --only projects    # just one diagram
 python build.py --site site        # publishable tree: fixed-URL charts + index page
+python build.py --asof 2027-01-01  # as the committees will stand on that date
 python serve.py                    # http://127.0.0.1:8000 — the same routes, live
 ```
 
@@ -52,6 +53,7 @@ Python 3.10+. No dependencies.
 | `transparent` | `1` / `0` | Omit the background rectangle |
 | `date` | any text | Replaces the date stamp in the bottom right |
 | `title` | any text | Accessible name for the image (not drawn) |
+| `asof` | `2027-01-01` | The day the chart speaks for; terms resolve against it (default: today) |
 
 The diagrams carry no title or byline — the embedding page supplies those. The only
 text outside the boxes is a small date stamp in the bottom right.
@@ -66,8 +68,9 @@ The diagrams come from [`governance.md`](governance.md), the ballot page from
 ```markdown
 ## Board
 
-- Kate Ebrill — HL7 Australia Chair
+- Kate Ebrill — HL7 Australia Chair (until Dec 2027)
 - Isobel Frean — Company Secretary
+- Marie Nouveau — General Director (begins Jan 2027, until Dec 2029)
 
 ## AU-TSC
 
@@ -80,7 +83,7 @@ The diagrams come from [`governance.md`](governance.md), the ballot page from
 
 #### Co-chairs
 
-- Brett Esler
+- Brett Esler (until Dec 2027)
 
 #### Projects
 
@@ -91,6 +94,27 @@ The diagrams come from [`governance.md`](governance.md), the ballot page from
 `## Board` is drawn only on the governance diagram, `## AU-TSC` only on the co-chairs
 diagram. Both list one person per bullet as `Name — Role`; the role is optional and
 renders as a smaller line under the name. Board members lay out four to a row.
+
+#### Terms
+
+Any member of any committee — Board, AU-TSC or a work group's co-chairs — may end
+their line with a term in brackets:
+
+| In the markdown | What happens |
+|---|---|
+| `(until Dec 2027)` | Shows `until Dec 2027`. They stay in the charts to the **end of that month** and drop out on 1 Jan 2028 |
+| `(begins Jan 2027)` | Shows `begins Jan 2027`. They appear **straight away**, so an incoming appointment is visible before it starts |
+| `(begins Jan 2027, until Dec 2029)` | Shows `begins Jan 2027` until the term starts, then switches by itself to `until Dec 2029` |
+
+The month may be written short or long (`Dec`, `December`), `until`/`to`/`ends` and
+`begins`/`from`/`starts`/`joins` all read the same way, and a bare year means December
+of that year. Brackets that name no term — `(acting)` — are left alone as part of the
+name. The term prints after the role, as `General Director · until Dec 2027`.
+
+Nothing has to be pruned by hand at the turn of the year. The publish workflow runs
+daily as well as on a push, so a term that ran out in December is gone from the
+published SVGs on 1 January without anyone editing the file. To see it early, add
+`?asof=2027-01-01` to any chart URL, or pass `--asof 2027-01-01` to `build.py`.
 
 A project may name the FHIR Accelerator running it after an em dash; it renders as a
 subtitle inside the project box. Accelerators are project-level only — work groups

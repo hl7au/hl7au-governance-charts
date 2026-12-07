@@ -163,9 +163,11 @@ def index_html(base: str = "", static: bool = False) -> str:
     if static:
         note = ("<p>Every diagram is pre-built in four variants: <code>name.svg</code>, "
                 "<code>-dark</code>, <code>-transparent</code> and "
-                "<code>-dark-transparent</code>. Anything else &mdash; a subset of "
-                "work groups, a custom width &mdash; needs the <code>/render/</code> "
-                "endpoint.</p>")
+                "<code>-dark-transparent</code>. These are fixed files, so a query "
+                "string on them does nothing: a subset of work groups, a custom "
+                "width or an <code>asof</code> date needs the <code>/render/</code> "
+                "endpoint. Committee terms are still applied &mdash; the charts are "
+                "rebuilt daily, so these always speak for today.</p>")
     else:
         note = ""
         first = "cochairs" if "cochairs" in DIAGRAMS else sorted(DIAGRAMS)[0]

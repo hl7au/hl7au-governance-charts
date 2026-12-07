@@ -113,8 +113,12 @@ name. The term prints after the role, as `General Director · until Dec 2027`.
 
 Nothing has to be pruned by hand at the turn of the year. The publish workflow runs
 daily as well as on a push, so a term that ran out in December is gone from the
-published SVGs on 1 January without anyone editing the file. To see it early, add
-`?asof=2027-01-01` to any chart URL, or pass `--asof 2027-01-01` to `build.py`.
+published SVGs on 1 January without anyone editing the file.
+
+To look ahead, run `python build.py --asof 2027-01-01`, or use `?asof=2027-01-01` on
+`serve.py` or the `/render/` endpoint. It does **not** work on the published
+`charts/*.svg` URLs: those are fixed files on S3, and a query string on a static object
+is ignored.
 
 A project may name the FHIR Accelerator running it after an em dash; it renders as a
 subtitle inside the project box. Accelerators are project-level only — work groups

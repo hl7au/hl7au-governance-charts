@@ -17,7 +17,7 @@ with no edit here.
 
 ## Meta
 
-- date: September 2026
+- date: December 2026
 - board: HL7 Australia Board
 - tsc-title: AU Technical Steering Committee (AU-TSC)
 
@@ -39,12 +39,13 @@ Members of the HL7 Australia Board, as published on hl7.au for 2025/26.
 
 Members of the Technical Steering Committee. `Name — Role`; the role is optional.
 
-- Tim Blake — Chair
-- Brett Esler — Deputy Chair (Outgoing Deputy Chair)
+- Tim Blake — Chair (until Dec 2027)
+- Brett Esler — Deputy Chair (until Dec 2026)
 - Kate Ebrill — HL7 AU Chair
-- Danielle Tavares-Rixon — Member Rep 1
-- Heath Frankel — Member Rep 2 (Incoming Chair Elect)
-- Danielle Bancroft — (Incoming Member Rep 2)
+- Danielle Tavares-Rixon — Member Rep 1 (until Dec 2027)
+- Heath Frankel — Member Rep 2 (until Dec 2026)
+- Heath Frankel — Chair Elect (begins Jan 2027)
+- Danielle Bancroft — Member Rep 2 (begins Jan 2027, until Dec 2028)
 - Andy Bond — HL7 WG Liaison Officer
 - Grahame Grieve — AFCC Chair
 - Stephen Chu — FHIR WG Rep
